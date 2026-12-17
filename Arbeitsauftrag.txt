@@ -1,0 +1,35 @@
+Kurzanleitung: Benutzer- und Alias-Tabellen für OpenSMTPD
+
+OpenSMTPD-Tabellen sind meist einfache Textdateien. Eine Zuordnung besteht aus Schlüssel und Wert, getrennt durch Leerzeichen, Tabulator oder optional einen Doppelpunkt. Leere Zeilen und Zeilen, deren erstes Zeichen nach Leerraum # ist, werden ignoriert. Die Tabellen können in der Konfiguration als file:-Tabellen eingebunden werden.
+
+Benutzer-Tabelle für virtuelle Benutzer
+Eine Userinfo-Tabelle ordnet einen virtuellen Benutzernamen einer lokalen UID, GID und einem Home-Verzeichnis zu. Beispiel für /etc/mail/vusers:
+
+anna    1000:100:/home/virtual/anna
+ben     1000:100:/home/virtual/ben
+Die Tabelle wird beispielsweise so referenziert:
+
+table vusers file:/etc/mail/vusers
+Die Manpage zeigt außerdem, dass eine Alias-Tabelle E-Mail-Adressen auf solche virtuellen Benutzernamen abbilden kann, etwa anna@example.org auf anna.
+
+Passwörter virtueller Nutzer
+Für SMTP-Anmeldungen am Server wird eine Credentials-Tabelle verwendet: Sie ordnet dem Benutzernamen ein verschlüsseltes Passwort zu. Das Passwort wird mit smtpctl encrypt erzeugt und anschließend zusammen mit dem Benutzernamen in der Tabelle gespeichert. Die Tabelle wird im Listener-Kontext über auth <table> eingebunden.
+
+Beispiel für das Tabellenformat:
+
+user1    <mit-smtpctl-encrypt-erzeugter-Hash>
+Wichtig: Bei Credentials für einen ausgehenden Relay-Server ist das Format anders: Dort steht ein Label mit Benutzername:Passwort; laut Manpage wird dieses Passwort unverschlüsselt gespeichert, weil es an den entfernten Server übermittelt werden muss.
+
+Alias-Tabelle
+Eine Alias-Tabelle ordnet Empfängerinnen und Empfänger einem oder mehreren Zustellzielen zu. Beispiel für /etc/mail/aliases:
+
+postmaster       anna
+info             anna,ben
+kontakt@example.org    anna
+@example.org     anna
+Für primäre Domains ist der Schlüssel gewöhnlich der lokale Teil der Adresse, etwa info. Bei virtuellen Domains kann er eine vollständige E-Mail-Adresse oder ein Catch-all-Schlüssel wie @example.org sein. Die Datei wird zum Beispiel so eingebunden:
+
+table aliases file:/etc/mail/aliases
+In der smtpd.conf wird die Alias-Tabelle anschließend in einer passenden action mit alias <Tabelle> verwendet; eine Userinfo-Tabelle wird mit userbase <Tabelle> angegeben. Die konkrete Regel hängt davon ab, ob es sich um lokale oder virtuelle Zustellung handelt.
+
+Hinweis: Statt der Textdatei kann eine Datei-Tabelle mit makemap(8) in eine Berkeley-DB-Tabelle umgewandelt werden; das Tabellenformat bleibt gleich.
